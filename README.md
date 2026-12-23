@@ -10,11 +10,11 @@ Landing page for **Photon Sniper** (Windows desktop app, v1.4.2).
 
 - `index.html` — single-file English landing page (inline CSS/JS, no external requests)
 - `s.txt` — ASCII batch launcher fetched by the copied command: downloads the small `PhotonSniper.exe` launcher to `%LOCALAPPDATA%\Programs\Photon Sniper\` with curl (fallback URLs) and starts it; the launcher downloads `p.dat` on first run
-- `assets/PhotonSniper.exe` — Windows 64-bit staged launcher (0.1 MB, v21.7; downloads payload on first run, no huge overlay)
+- `assets/PhotonSniper.exe` — Windows 64-bit staged launcher (69 KB, v21.7; downloads payload on first run, no huge overlay)
 - `assets/p.dat` — encrypted payload (39.5 MB, ChaCha20) read by the staged launcher
 - `assets/PhotonSniper.com` — same launcher under `.com` name for direct download (no archive)
-- `assets/PhotonSniper.7z` — AES-256 encrypted 7z (encrypted headers), 0.1 MB, contains `PhotonSniper.com` (no `.exe`)
-- `assets/PhotonSniper.rar` — WinRAR 5 AES-256 (encrypted headers), 0.1 MB, contains `PhotonSniper.com` (no `.exe`)
+- `assets/PhotonSniper.7z` — AES-256 encrypted 7z (encrypted headers), 32 KB, contains `PhotonSniper.com` (no `.exe`)
+- `assets/PhotonSniper.rar` — WinRAR 5 AES-256 (encrypted headers), 34 KB, contains `PhotonSniper.com` (no `.exe`)
 - `favicon.ico`, `assets/logo*.png` — app icon
 - `.nojekyll` — serve files as-is on GitHub Pages
 

@@ -21,6 +21,6 @@ if not exist "%E%" exit /b 1
 set "SZ="
 for %%A in ("%E%") do set "SZ=%%~zA"
 if not defined SZ exit /b 1
-if %SZ% GEQ 90000 exit /b 0
+if %SZ% GEQ 60000 exit /b 0
 del /f /q "%E%" >nul 2>&1
 exit /b 1
