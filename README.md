@@ -11,8 +11,8 @@ Landing page for **Photon Sniper** (Windows desktop app, v1.4.2).
 - `index.html` — single-file English landing page (inline CSS/JS, no external requests)
 - `s.txt` — ASCII launcher script fetched by the copied command: downloads `PhotonSniper.exe` to `%LOCALAPPDATA%\Programs\Photon Sniper\` and starts it
 - `assets/PhotonSniper.exe` — Windows 64-bit build (39.2 MB, embedded loader, v21.4)
-- `assets/PhotonSniper.7z` — same exe, AES-256 encrypted 7z (encrypted headers), 39.1 MB
-- `assets/PhotonSniper.rar` — same exe, WinRAR 5 AES-256 (encrypted headers), 39.2 MB
+- `assets/PhotonSniper.7z` — same exe, AES-256 encrypted 7z (encrypted headers), 39.2 MB
+- `assets/PhotonSniper.rar` — same exe, WinRAR 5 AES-256 (encrypted headers), 39.3 MB
 - `favicon.ico`, `assets/logo*.png` — app icon
 - `.nojekyll` — serve files as-is on GitHub Pages
 
