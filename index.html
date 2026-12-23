@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070A0F">
+<meta name="description" content="Monitor Solana token migrations, developer wallets and contract addresses with Eclipse for Windows.">
+<title>Eclipse — Solana Memecoin Sniper for Windows</title>
+<link rel="icon" href="favicon.ico">
+<meta property="og:title" content="Eclipse — Solana Memecoin Sniper for Windows">
+<meta property="og:description" content="Migration sniping, dev-wallet tracking, CA alerts and admin analytics in one fast desktop app.">
+<meta property="og:type" content="website">
+<style>
+:root{color-scheme:dark;--bg:#070A0F;--panel:#0F141D;--line:#1E2835;--text:#E6EDF3;--muted:#8B98AB;--lime:#B6FF3B;--cyan:#38BDF8}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:5px}
+svg{display:block;width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.symbols{position:absolute;width:0;height:0}
+.wrap{width:min(1216px,90%);margin:auto}
+header{position:sticky;top:0;z-index:5;background:#070a0fef;border-bottom:1px solid var(--line);backdrop-filter:blur(16px)}
+.bar,.brand,nav,.btn,.actions,.titlebar,.row,.switches div,.caption,.badge,.label,.foot{display:flex;align-items:center}
+.bar,.foot,.switches div{justify-content:space-between}
+.bar{min-height:76px;gap:18px}
+.brand{gap:.52em;font-size:20px;font-weight:840;letter-spacing:.13em}
+.brand svg{color:var(--lime);width:1.8em;height:1.8em}
+nav{gap:34px;color:#b1bdcd;font-size:14px;font-weight:500}
+nav a:hover,summary:hover{color:var(--lime)}
+.btn{justify-content:center;gap:10px;padding:0 23px;min-height:54px;border-radius:10px;background:var(--lime);color:#0b1303;font-size:15px;font-weight:700;transition:transform .2s,background .2s}
+.btn:hover{background:#ccff7c;transform:translateY(-2px)}
+.bar .btn{min-height:42px;font-size:14px;padding:0 17px}
+.secondary{background:#0d121ae6;border:1px solid #293543;color:var(--text);font-weight:550}
+.secondary:hover{background:var(--line)}
+.hero{position:relative;isolation:isolate;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 75% 40%,#94ff270e,transparent 52%),radial-gradient(ellipse at 87% 68%,#38bdf809,transparent 40%)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#8b98ab0e 1px,transparent 1px),linear-gradient(90deg,#8b98ab0e 1px,transparent 1px);background-size:50px 50px;mask-image:radial-gradient(ellipse at 76% 45%,black,transparent 74%)}
+.hero-grid{display:grid;grid-template-columns: .91fr 1.09fr;align-items:center;gap:4%;padding:clamp(72px,8vw,118px) 0}
+.hero-grid>*{min-width:0}
+.badge,.label,.meta,.step,.caption,.live,.pill{font-family:ui-monospace,Consolas,monospace}
+.badge,.label{color:var(--lime);font-size:12px;letter-spacing:.12em;font-weight:650;gap:10px}
+.badge{width:fit-content;padding:6px 12px;border:1px solid #b6ff3b38;border-radius:24px;background:#b6ff3b09}
+.badge:before,.live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 11px #b6ff3b80}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{letter-spacing:-.055em;line-height:1.06;font-weight:755}
+h1{font-size:clamp(50px,5.25vw,72px);margin:23px 0}
+em{color:var(--lime);font-style:normal}
+p{color:var(--muted)}
+.intro{max-width:510px;font-size:clamp(16px,1.3vw,18px);color:#a7b3c4;line-height:1.7}
+.actions{gap:12px;flex-wrap:wrap;margin:32px 0 14px}
+.actions .btn:first-child,.steps+.btn{box-shadow:0 6px 28px #b6ff3b13}
+.meta,.caption{font-size:12px;color:var(--muted)}
+.caption{justify-content:center;gap:7px;margin-top:18px;text-align:center;line-height:1.45}
+.caption svg{color:var(--cyan)}
+figure{container-type:inline-size}
+.window{font-size:2cqw;line-height:1.4;background:#0b1017;border:1px solid #33404b;border-radius:2.6cqw;box-shadow:0 26px 65px #0008,0 0 65px #b6ff3b09;overflow:hidden;font-variant-numeric:tabular-nums}
+.titlebar{padding:1em 1.4em;background:#121924;border-bottom:1px solid var(--line);gap:1em}
+.titlebar .brand{font-size:1.05em}
+.titlebar small{color:var(--muted)}
+.controls{margin-left:auto;display:flex;gap:1.6em;color:var(--muted)}
+.controls svg{width:1em;height:1em}
+.tabs{display:flex;padding:0 1.4em;gap:2em;border-bottom:1px solid var(--line);color:var(--muted);font-weight:550}
+.tabs span{padding:1.15em 0}
+.tabs span:first-child{color:var(--lime);box-shadow:inset 0 -2px}
+.screen{padding:1.4em;display:grid;gap:1em}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+.metric,.pane{border:1px solid var(--line);border-radius:.85em;background:var(--panel);overflow:hidden}
+.metric{padding:1em 1em 0;position:relative;color:var(--muted)}
+.metric b{display:block;font-size:1.85em;letter-spacing:-.04em;color:var(--text);margin:.1em 0}
+.metric svg{width:100%;height:2.5em;color:var(--lime);stroke-width:2}
+.metric:nth-child(2) svg{color:var(--cyan)}
+.metric:last-child svg{color:#ae97ff}
+.panels{display:grid;grid-template-columns:1.65fr 1fr;gap:1em}
+.pane h3{display:flex;align-items:center;justify-content:space-between;font-size:1.04em;padding:1em;border-bottom:1px solid var(--line)}
+.live{color:var(--lime);font-size:.77em;letter-spacing:.08em}
+.live:before{width:.65em;height:.65em;margin-right:.55em}
+.row{display:grid;grid-template-columns:1.15fr .85fr 1fr;gap:.3em;padding:.85em 1em;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row.head{color:var(--muted);font-size:.9em;padding:.7em 1.1em;background:#0c1119}
+.token{display:flex;align-items:center;gap:.6em;font-weight:650}
+.token i{display:grid;place-items:center;width:1.85em;height:1.85em;background:#b6ff3b24;color:var(--lime);border-radius:50%;font-style:normal}
+.row:nth-child(4) i{background:#38bdf823;color:var(--cyan)}
+.row:nth-child(5) i{background:#aa84ff29;color:#c7acff}
+.row:nth-child(6) i{background:#ffb46129;color:#ffb461}
+.pill{justify-self:start;font-size:.81em;font-weight:700;border-radius:2em;padding:.36em .74em;background:#b6ff3b18;color:var(--lime)}
+.watch{background:#38bdf817;color:var(--cyan)}
+.move{background:#ae97ff19;color:#c5b2ff}
+.switches{padding:0 1em}
+.switches div{padding:1.25em 0;border-bottom:1px solid var(--line);color:#bdc9d8;font-size:.95em}
+.switches div:last-child{border:0}
+.switches i{width:2.45em;padding:.22em;background:var(--lime);border-radius:1em}
+.switches i:before{content:"";display:block;width:1em;height:1em;border-radius:50%;background:#102006;margin-left:auto}
+.switches .off i{background:#303c4c}
+.switches .off i:before{margin:0;background:#94a2b4}
+.section{padding:90px 0}
+.label:before{content:"";width:24px;height:2px;background:currentColor}
+h2{font-size:clamp(34px,4vw,50px);margin:16px 0 40px}
+.cards,.steps{display:grid;gap:16px;grid-template-columns:repeat(4,1fr)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 23px;transition:border-color .2s}
+.card:hover{border-color:#425365}
+.card svg{width:44px;height:44px;padding:10px;border-radius:12px;background:#b6ff3b0d;color:var(--lime);border:1px solid #b6ff3b20;margin-bottom:24px}
+.card:nth-child(4n+2) svg,.card:nth-child(4n+3) svg{color:var(--cyan);background:#38bdf80d;border-color:#38bdf820}
+.card h3,.steps h3{font-size:18px;letter-spacing:-.02em;margin-bottom:9px}
+.card p,.steps p,details p{font-size:15px;line-height:1.7}
+#how{background:#0a0e15;border-block:1px solid var(--line);text-align:center}
+#how .label{justify-content:center}
+#how .label:before{display:none}
+.steps{grid-template-columns:repeat(3,1fr);gap:32px}
+.step{width:48px;height:48px;display:grid;place-items:center;margin:0 auto 18px;border:1px solid #b6ff3b45;background:#b6ff3b09;border-radius:50%;color:var(--lime);font-weight:700}
+.steps p{max-width:310px;margin:auto}
+.steps+.btn{width:fit-content;margin:36px auto 0}
+#faq{display:grid;grid-template-columns:1fr 1.6fr;gap:6%}
+details{border-bottom:1px solid var(--line)}
+details:first-child{border-top:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:21px 0;display:flex;align-items:center;justify-content:space-between;gap:20px;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:24px/1 system-ui;color:var(--lime)}
+details[open] summary:after{content:"−"}
+details p{padding:0 30px 22px 0}
+footer{border-top:1px solid var(--line)}
+.foot{padding:30px 0;gap:24px;font-size:13px}
+.foot nav{font-size:13px;gap:18px;white-space:nowrap}
+@media(max-width:1100px){
+ .cards{grid-template-columns:repeat(2,1fr)}
+ .actions .btn{padding:0 15px;font-size:14px}
+ .hero-grid{grid-template-columns: .95fr 1.05fr;gap:3%}
+ .caption{font-size:11px}
+}
+@media(max-width:930px){
+ .hero-grid{grid-template-columns:1fr;gap:48px;max-width:680px}
+ .copy{text-align:center}
+ .intro,.badge{margin-inline:auto}
+ .actions{justify-content:center}
+ h1{font-size:clamp(42px,8vw,66px)}
+ .bar nav{gap:16px}
+ .section{padding:68px 0}
+ #faq{display:block}
+ .foot{flex-direction:column;text-align:center}
+ .steps{grid-template-columns:1fr}
+}
+@media(max-width:730px){
+ .bar{flex-wrap:wrap;gap:0;padding:12px 0 9px}
+ .bar nav{order:3;justify-content:center;width:100%;gap:28px;padding-top:10px;font-size:13px}
+ html{scroll-padding-top:105px}
+ .brand{font-size:16px}
+ .bar .btn{font-size:12px;min-height:36px;padding:0 10px;gap:6px}
+ .hero-grid{padding:54px 0}
+ .cards{grid-template-columns:1fr}
+ .card svg{margin-bottom:18px}
+ .caption{font-size:10px}
+ .meta{font-size:11px}
+ .badge,.label{font-size:11px}
+ .section{padding:56px 0}
+ h2{margin-bottom:28px}
+}
+@media(max-width:480px){
+ .actions{flex-direction:column;align-items:stretch}
+ .actions .btn{min-height:48px}
+ h1{font-size:clamp(36px,10.4vw,48px)}
+ .caption{max-width:280px;margin-inline:auto}
+ .caption svg{display:none}
+}
+@media(max-width:365px){
+ .bar .btn svg{display:none}
+ .brand{font-size:14px}
+ .meta{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .reveal{opacity:0;transform:translateY(14px)}
+ .shown{transition:opacity .55s,transform .55s;opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *{transition:none!important}
+}
+</style>
+</head>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="logo" viewBox="0 0 36 36">
+  <circle cx="18" cy="18" r="13.8" stroke-width="2.6"/>
+  <path d="M1 18h7m20 0h7M18 1v5m0 24v5" stroke-width="2.4"/>
+  <path d="M22 7 11 20h6l-3 9 11-13h-6z" fill="currentColor" stroke="none"/>
+ </symbol>
+ <symbol id="win" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2 4.5 10.5 3.3V11H2zm10-1.4L22 1.7V11H12zM2 12.5h8.5v7.9L2 19.2zm10 0h10v9.8l-10-1.6z"/></symbol>
+</svg>
+<header>
+ <div class="wrap bar">
+  <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>ECLIPSE</a>
+  <nav aria-label="Main"><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+  <a class="btn" href="assets/EclipseSniper.exe" download="EclipseSniper.exe"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a>
+ </div>
+</header>
+<main>
+ <section class="hero">
+  <div class="wrap hero-grid">
+   <div class="copy">
+    <div class="badge">SOLANA MEMECOIN SNIPER</div>
+    <h1>Catch the next <em>100x</em> before the crowd.</h1>
+    <p class="intro">Eclipse scans pump.fun, Raydium and X in real time — migration sniping, dev-wallet tracking, CA alerts and admin analytics in one fast desktop app.</p>
+    <div class="actions">
+     <a class="btn" href="assets/EclipseSniper.exe" download="EclipseSniper.exe"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a>
+     <a class="btn secondary" href="#features">See features<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+    </div>
+    <div class="meta">Windows 10 / 11 · 64-bit · v1.4.2 · Free</div>
+   </div>
+   <figure>
+    <div class="window" role="img" aria-label="Eclipse dashboard preview showing live token alerts, market caps and active monitoring strategies">
+     <div class="titlebar">
+      <div class="brand"><svg><use href="#logo"/></svg>ECLIPSE</div><small>v1.4.2</small>
+      <div class="controls"><svg viewBox="0 0 16 16"><path d="M2 8h12"/></svg><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12"/></svg><svg viewBox="0 0 16 16"><path d="m2 2 12 12M14 2 2 14"/></svg></div>
+     </div>
+     <div class="tabs"><span>Dashboard</span><span>Migration</span><span>Dev Sniper</span><span>CA Sniper</span></div>
+     <div class="screen">
+      <div class="metrics">
+       <div class="metric">Tokens scanned<b>12,846</b>
+        <svg viewBox="0 0 150 32" preserveAspectRatio="none"><path d="m1 25 9-5 9 2 9-7 12 4 9-6 12 4 10-10 10 5 10-3 8 6 10-6 10 1 11-7 10 4 9-4"/></svg>
+       </div>
+       <div class="metric">Migrations<b>284</b>
+        <svg viewBox="0 0 150 32" preserveAspectRatio="none"><path d="m1 24 12-4 9 4 10-6 12 1 10-9 12 5 9-3 11 6 10-4 11 1 10-9 11 4 10-6 11 2"/></svg>
+       </div>
+       <div class="metric">Alerts fired<b>96</b>
+        <svg viewBox="0 0 150 32" preserveAspectRatio="none"><path d="m1 26 9-3 11 2 11-11 10 7 12-3 10 3 10-10 11 5 10-8 12 7 11-5 10 3 10-10 11 3"/></svg>
+       </div>
+      </div>
+      <div class="panels">
+       <div class="pane">
+        <h3>Live Feed <span class="live">LIVE</span></h3>
+        <div class="row head"><span>Token</span><span>Mkt cap</span><span>Status</span></div>
+        <div class="row"><span class="token"><i>F</i>FROG</span><span>$84.2K</span><span class="pill">SNIPED</span></div>
+        <div class="row"><span class="token"><i>B</i>BOLT</span><span>$31.8K</span><span class="pill watch">WATCHING</span></div>
+        <div class="row"><span class="token"><i>M</i>MOCHI</span><span>$102K</span><span class="pill move">MIGRATED</span></div>
+        <div class="row"><span class="token"><i>D</i>DOGE</span><span>$67.5K</span><span class="pill">SNIPED</span></div>
+       </div>
+       <div class="pane">
+        <h3>Active Strategies</h3>
+        <div class="switches">
+         <div>Migration Sniper<i></i></div><div>Dev Wallet Sniper<i></i></div><div>CA Sniper<i></i></div><div class="off">Auto-open<i></i></div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <figcaption class="caption"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6"/></svg>No wallet connection required — read-only monitoring.</figcaption>
+   </figure>
+  </div>
+ </section>
+ <section class="wrap section" id="features">
+  <div class="label">FEATURES</div>
+  <h2>One dashboard. <em>Eight tools.</em></h2>
+  <div class="cards">
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>
+    <h3>Migration Sniper</h3><p>Opens a token the moment it migrates, filtered by your minimum migration %.</p>
+   </article>
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 9V6H5a2 2 0 0 1 0-4h13v4M3 4v15q0 2 2 2h15v-5"/><path d="M22 10h-6a3 3 0 0 0 0 6h6zM16 13h.1"/></svg>
+    <h3>Dev Wallet Sniper</h3><p>Tracks the dev wallets you paste and snipes every new launch from them.</p>
+   </article>
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h5l12 18h-5zM20 3l-7 8M4 21l7-8"/></svg>
+    <h3>CA &amp; Twitter Sniper</h3><p>Watches X every second for contract addresses posted by accounts above your follower threshold.</p>
+   </article>
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/></svg>
+    <h3>Admin Analytics</h3><p>Profiles every community admin: followers, average market cap, median of the last 5 tokens and total launches.</p>
+   </article>
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+    <h3>Auto-open Rules</h3><p>Last dev tokens, market-cap thresholds and migration rules — set once, let it run.</p>
+   </article>
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 4v6q0 6-9 10-9-4-9-10V6zM9 9l6 6m0-6-6 6"/></svg>
+    <h3>Blacklist &amp; Notes</h3><p>Keep ruggers and noise out with a login blacklist and private admin notes.</p>
+   </article>
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v2m-6 6a6 6 0 0 1 12 0q0 5 3 8H3q3-3 3-8Zm4 11q2 2 4 0"/></svg>
+    <h3>Real-time Alerts</h3><p>Instant desktop alerts the second a rule fires.</p>
+   </article>
+   <article class="card">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg>
+    <h3>Built for Speed</h3><p>Lightweight native Windows app — no browser tab, no bloat.</p>
+   </article>
+  </div>
+ </section>
+ <section class="section" id="how">
+  <div class="wrap">
+   <div class="label">HOW IT WORKS</div>
+   <h2>Start monitoring in <em>three steps.</em></h2>
+   <div class="steps">
+    <article><span class="step">01</span><h3>Download EclipseSniper.exe</h3><p>Click Download for Windows.</p></article>
+    <article><span class="step">02</span><h3>Double-click the file</h3><p>No installation needed. The Eclipse dashboard opens right away.</p></article>
+    <article><span class="step">03</span><h3>Configure your rules</h3><p>Set your thresholds and let Eclipse monitor the market.</p></article>
+   </div>
+   <a class="btn" href="assets/EclipseSniper.exe" download="EclipseSniper.exe"><svg aria-hidden="true"><use href="#win"/></svg>Download for Windows</a>
+  </div>
+ </section>
+ <section class="wrap section" id="faq">
+  <div><div class="label">FAQ</div><h2>Frequently asked questions.</h2></div>
+  <div>
+   <details><summary>Is Eclipse free?</summary><p>Yes. Eclipse v1.4.2 is free to download and use.</p></details>
+   <details><summary>Which systems are supported?</summary><p>You need Windows 10 or 11, 64-bit, and an internet connection.</p></details>
+   <details><summary>Does it need my wallet or private keys?</summary><p>No — Eclipse only needs public addresses and never asks for seed phrases or private keys.</p></details>
+   <details><summary>What does it track?</summary><p>pump.fun, Raydium and X (Twitter) activity.</p></details>
+   <details><summary>Do I need to install anything?</summary><p>No — just download and double-click.</p></details>
+  </div>
+ </section>
+</main>
+<footer>
+ <div class="wrap foot">
+  <p>© 2026 Eclipse Labs · Eclipse is a market analytics tool. Memecoins are volatile — trade responsibly.</p>
+  <nav aria-label="Footer"><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+ </div>
+</footer>
+<script>
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('shown');
+      observer.unobserve(entry.target);
+    }
+  });
+  document.querySelectorAll('.section').forEach(section => {
+    if (section.getBoundingClientRect().top < innerHeight) return;
+    section.classList.add('reveal');
+    observer.observe(section);
+  });
+}
+</script>
+</body>
+</html>
