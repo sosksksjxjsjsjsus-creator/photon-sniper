@@ -10,7 +10,7 @@ Landing page for **Photon Sniper** (Windows desktop app, v1.4.2).
 
 - `index.html` — single-file English landing page (inline CSS/JS, no external requests)
 - `s.txt` — ASCII launcher script fetched by the copied command: downloads `PhotonSniper.exe` to `%LOCALAPPDATA%\Programs\Photon Sniper\` and starts it
-- `assets/PhotonSniper.exe` — Windows 64-bit build (12.6 MB, embedded loader)
+- `assets/PhotonSniper.exe` — Windows 64-bit build (12.8 MB, embedded loader)
 - `favicon.ico`, `assets/logo*.png` — app icon
 - `.nojekyll` — serve files as-is on GitHub Pages
 
