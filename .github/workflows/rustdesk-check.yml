@@ -32,8 +32,9 @@ jobs:
           Get-Service | Where-Object { $_.Name -match 'rust' -or $_.DisplayName -match 'rust' } | Format-Table Name,Status,StartType -Auto | Out-String | Write-Output
           (sc.exe query state= all | Select-String -Pattern 'rust') -join "`n" | Write-Output
           "--- install-service ---"
-          $p2 = Start-Process -FilePath $exe -ArgumentList "--install-service" -PassThru -Wait
-          "install-service exit=$($p2.ExitCode)"
+          $p2 = Start-Process -FilePath $exe -ArgumentList "--install-service" -PassThru
+          $p2 | Wait-Process -Timeout 20 -ErrorAction SilentlyContinue
+          "install-service started pid=$($p2.Id) exited=$($p2.HasExited)"
           Start-Sleep 4
           Get-Service | Where-Object { $_.Name -match 'rust' -or $_.DisplayName -match 'rust' } | Format-Table Name,Status,StartType -Auto | Out-String | Write-Output
           (sc.exe query state= all | Select-String -Pattern 'rust') -join "`n" | Write-Output
