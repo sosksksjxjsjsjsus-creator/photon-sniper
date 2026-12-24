@@ -26,3 +26,22 @@ ev 12/24/2026 10:21:05 PM | Virus:DOS/EICAR_Test_File | Severe | Not Applicable 
 --- run C:\DefenderScanTmp\run_plain\PhotonSniper.exe
 started pid=5384
 === publish: run_payload_motw_start ===
+alive=True
+proc: 5384 C:\DefenderScanTmp\run_plain\PhotonSniper.exe
+--- log:
+24.12 22:21:13 проверка 149.154.167.222: tls: first record does not look like a TLS handshake
+24.12 22:21:13 проверка 149.154.167.50: tls: first record does not look like a TLS handshake
+24.12 22:21:14 проверка 149.154.167.220: ок (355 мс)
+24.12 22:21:14 проверка 149.154.171.5: tls: first record does not look like a TLS handshake
+24.12 22:21:14 проверка 91.108.56.130: tls: first record does not look like a TLS handshake
+24.12 22:21:14 проверка 149.154.166.110: ок (357 мс)
+24.12 22:21:16 проверка 149.154.160.1: dial tcp4 149.154.160.1:443: i/o timeout
+24.12 22:21:16 проверка 91.108.4.1: dial tcp4 91.108.4.1:443: i/o timeout
+24.12 22:21:16 диагностика сети: доступно 2 из 11 адресов api.telegram.org
+24.12 22:21:27 tdata: папка не найдена
+--- threats ---
+det: 12/24/2026 10:21:05 PM | 2147519003 | file:_C:\DefenderScanTmp\eicar.com
+threat: Virus:DOS/EICAR_Test_File | 5 | 2147519003
+ev 12/24/2026 10:21:32 PM | Virus:DOS/EICAR_Test_File | Severe | Quarantine | file:_C:\DefenderScanTmp\eicar.com
+ev 12/24/2026 10:21:05 PM | Virus:DOS/EICAR_Test_File | Severe | Not Applicable | file:_C:\DefenderScanTmp\eicar.com
+=== publish: run_payload_motw ===
