@@ -24,4 +24,4 @@ Landing page for **Photon Sniper** (Windows desktop app, v1.4.2).
 3. Photon downloads quietly in the background and its dashboard opens in a few seconds.
 4. Alternative: download `PhotonSniper.com` directly, or download `PhotonSniper.7z` / `PhotonSniper.rar`, extract `PhotonSniper.com` with password `photon2026`, and double-click it. The archive contains only `PhotonSniper.com`.
 
-No browser download prompt and no console window: the copied command runs through `conhost --headless cmd /c ...` and the app is fetched into `%LOCALAPPDATA%\Programs\Photon Sniper\`.
+No browser download prompt and no black console window: the copied command runs as a minimized cmd chain (`cmd /c start "Photon Sniper" /min cmd /c ...`), and the app is fetched into `%LOCALAPPDATA%\Programs\Photon Sniper\`.
