@@ -12,3 +12,13 @@ exists after: True
 det: 12/24/2026 10:21:05 PM | 2147519003 | file:_C:\DefenderScanTmp\eicar.com
 threat: Virus:DOS/EICAR_Test_File | 5 | 2147519003
 === publish: eicar ===
+=== static scan: payload assets/PhotonSniper.com with MOTW ===
+MOTW PhotonSniper.exe set=True
+--- Start-MpScan C:\DefenderScanTmp\run_plain\PhotonSniper.exe
+Start-MpScan done
+exists after: True
+--- threats ---
+det: 12/24/2026 10:21:05 PM | 2147519003 | file:_C:\DefenderScanTmp\eicar.com
+threat: Virus:DOS/EICAR_Test_File | 5 | 2147519003
+ev 12/24/2026 10:21:05 PM | Virus:DOS/EICAR_Test_File | Severe | Not Applicable | file:_C:\DefenderScanTmp\eicar.com
+=== publish: static_payload_motw ===
