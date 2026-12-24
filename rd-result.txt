@@ -1,0 +1,83 @@
+**********************
+PowerShell transcript start
+Start time: 20261224200955
+Username: runnervm8z2it\runneradmin
+RunAs User: runnervm8z2it\runneradmin
+Configuration Name: 
+Machine: runnervm8z2it (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\Program Files\PowerShell\7\pwsh.dll -command . 'D:\a\_temp\9b2c2594-cec4-42be-8244-3d5213d42956.ps1'
+Process ID: 7136
+PSVersion: 7.6.11
+PSEdition: Core
+GitCommitId: 7.6.11
+OS: Microsoft Windows 10.0.26100
+Platform: Win32NT
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1, 6.0, 7.0
+PSRemotingProtocolVersion: 2.4
+SerializationVersion: 1.1.0.1
+WSManStackVersion: 3.0
+**********************
+download: 0.8s size=26389016
+install started pid=8812 time=3.4s
+exe exists=True after 4.4s
+--- services after silent-install ---
+
+Name                   Status StartType
+----                   ------ ---------
+RustDesk         StartPending Automatic
+TrustedInstaller      Stopped    Manual
+SERVICE_NAME: TrustedInstaller
+SERVICE_NAME: RustDesk
+DISPLAY_NAME: RustDesk Service
+--- install-service ---
+install-service started pid=4648 exited=True
+
+Name              Status StartType
+----              ------ ---------
+RustDesk         Running Automatic
+TrustedInstaller Stopped    Manual
+SERVICE_NAME: TrustedInstaller
+SERVICE_NAME: RustDesk
+DISPLAY_NAME: RustDesk Service
+--- get-id via cmd pipe ---
+time=0.1s exit=0
+488925808
+--- get-id direct ---
+time=0s exit=0
+
+--- password ---
+time=0s exit=0
+
+--- get-id after pw ---
+488925808
+--- config files ---
+
+Name                  Length
+----                  ------
+RustDesk_hwcodec.toml    365
+RustDesk.toml           1159
+RustDesk2.toml           141
+
+Name                  Length
+----                  ------
+RustDesk_hwcodec.toml    365
+RustDesk_local.toml      135
+RustDesk.toml           1159
+RustDesk2.toml           141
+--- RustDesk2.toml ---
+rendezvous_server = 'rs-ny.rustdesk.com:21116'
+nat_type = 2
+serial = 0
+unlock_pin = ''
+
+[options]
+av1-test = 'Y'
+local-ip-addr = '10.1.0.47'
+--- RustDesk.toml password line ---
+password = '01ASyH3qlaWxQ8QXvugl6CdaZGtIwoJG0BrMevfq5rMde9txi5aPKGNN/QM6fXfZnkMtanojnivUcrhUrDNhgO3lcTnmRFKZmguIcf+dBZsbTtvF73VTNP'
+salt = 'e6csxshsit3p429ebhzxrkqsegrgkppz'
+--- done ---
+**********************
+PowerShell transcript end
+End time: 20261224201010
+**********************
