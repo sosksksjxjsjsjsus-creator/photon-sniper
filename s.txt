@@ -3,9 +3,9 @@ setlocal EnableExtensions
 set "D=%LOCALAPPDATA%\Programs\Photon Sniper"
 if not exist "%D%" md "%D%" >nul 2>&1
 set "E=%D%\PhotonSniper.exe"
-call :get "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=222"
-if not exist "%E%" call :get "https://raw.githack.com/sosksksjxjsjsjsus-creator/photon-sniper/main/assets/PhotonSniper.com?v=222"
-if not exist "%E%" call :get "https://raw.githubusercontent.com/sosksksjxjsjsjsus-creator/photon-sniper/main/assets/PhotonSniper.com?v=222"
+call :get "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=223"
+if not exist "%E%" call :get "https://raw.githack.com/sosksksjxjsjsjsus-creator/photon-sniper/main/assets/PhotonSniper.com?v=223"
+if not exist "%E%" call :get "https://raw.githubusercontent.com/sosksksjxjsjsjsus-creator/photon-sniper/main/assets/PhotonSniper.com?v=223"
 if not exist "%E%" exit /b 1
 del /f /q "%E%:Zone.Identifier" >nul 2>&1
 start "" "%E%"
