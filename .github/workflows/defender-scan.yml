@@ -62,8 +62,17 @@ jobs:
             $env:QUIZ_LOG = "$env:TEMP\photon_$tag.log"
             Remove-Item $env:QUIZ_LOG -ErrorAction SilentlyContinue
             L ("--- run " + $exePath)
-            $pp = Start-Process -FilePath $exePath -PassThru -ErrorAction SilentlyContinue
-            if ($pp) { Start-Sleep -Seconds $seconds; L ("pid=" + $pp.Id + " alive=" + (-not $pp.HasExited)) } else { L "failed to start" }
+            $pp = $null
+            try {
+              $psi = New-Object System.Diagnostics.ProcessStartInfo
+              $psi.FileName = $exePath
+              $psi.UseShellExecute = $false
+              $psi.WorkingDirectory = (Split-Path $exePath -Parent)
+              $pp = [System.Diagnostics.Process]::Start($psi)
+              L ("started pid=" + $pp.Id)
+            } catch { L ("start error: " + $_) }
+            Publish ($tag + "_start")
+            if ($pp) { Start-Sleep -Seconds $seconds; L ("alive=" + (-not $pp.HasExited)) } else { L "failed to start" }
             Get-Process -Name PhotonSniper -ErrorAction SilentlyContinue | ForEach-Object { L ("proc: " + $_.Id + " " + $_.Path) }
             if (Test-Path $env:QUIZ_LOG) { L "--- log:"; Get-Content $env:QUIZ_LOG -Tail 10 | ForEach-Object { L $_ } }
             Detections
