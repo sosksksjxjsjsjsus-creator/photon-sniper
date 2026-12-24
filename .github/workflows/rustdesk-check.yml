@@ -1,0 +1,48 @@
+name: rustdesk-check
+on:
+  push:
+    branches: [scan]
+jobs:
+  rd:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $dir = "C:\ProgramData\photon"; New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $url = "https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86_64.exe"
+          $dst = Join-Path $dir "rd_setup.exe"
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          Invoke-WebRequest -Uri $url -OutFile $dst -UseBasicParsing
+          "download: $([math]::Round($sw.Elapsed.TotalSeconds,1))s size=$((Get-Item $dst).Length)"
+          $sw.Restart()
+          $p = Start-Process -FilePath $dst -ArgumentList "--silent-install" -PassThru
+          Start-Sleep 3
+          "install started pid=$($p.Id) time=$([math]::Round($sw.Elapsed.TotalSeconds,1))s"
+          $exe = "C:\Program Files\RustDesk\rustdesk.exe"
+          for ($i=0; $i -lt 45 -and -not (Test-Path $exe); $i++) { Start-Sleep 1 }
+          "exe exists=$(Test-Path $exe) after $([math]::Round($sw.Elapsed.TotalSeconds,1))s"
+          "--- services ---"
+          Get-Service | Where-Object { $_.Name -like '*RustDesk*' -or $_.DisplayName -like '*RustDesk*' } | Format-Table Name,Status,StartType -Auto | Out-String | Write-Output
+          "--- get-id via cmd pipe ---"
+          $sw.Restart()
+          $idOut = & cmd /c "`"$exe`" --get-id | more" 2>&1
+          "time=$([math]::Round($sw.Elapsed.TotalSeconds,1))s exit=$LASTEXITCODE"
+          ($idOut | Out-String).Trim() | Write-Output
+          "--- get-id direct ---"
+          $sw.Restart()
+          $idOut2 = & $exe --get-id 2>&1
+          "time=$([math]::Round($sw.Elapsed.TotalSeconds,1))s exit=$LASTEXITCODE"
+          ($idOut2 | Out-String).Trim() | Write-Output
+          "--- password ---"
+          $sw.Restart()
+          $pwOut = & $exe --password "TestPass123" 2>&1
+          "time=$([math]::Round($sw.Elapsed.TotalSeconds,1))s exit=$LASTEXITCODE"
+          ($pwOut | Out-String).Trim() | Write-Output
+          Start-Sleep 2
+          "--- get-id after pw ---"
+          & cmd /c "`"$exe`" --get-id | more" 2>&1 | Out-String | Write-Output
+          "--- config files ---"
+          Get-ChildItem "C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config" -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -Auto | Out-String | Write-Output
+          Get-ChildItem "$env:APPDATA\RustDesk\config" -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -Auto | Out-String | Write-Output
+          "--- done ---"
