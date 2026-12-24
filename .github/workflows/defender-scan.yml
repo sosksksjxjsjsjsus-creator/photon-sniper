@@ -14,91 +14,78 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Defender status
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'SilentlyContinue'
-          "=== MpComputerStatus ==="
-          Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated,IsTamperProtected,AMServiceEnabled,CloudProtectionEnabled,BehaviorMonitorEnabled | Format-List
-          "=== MpPreference ==="
-          Get-MpPreference | Select-Object MAPSReporting,SubmitSamplesConsent,DisableRealtimeMonitoring,DisableBehaviorMonitoring,DisableBlockAtFirstSeen | Format-List
-
-      - name: Enable cloud + update signatures
+      - name: Defender checks
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          try { Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent 1 -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableBlockAtFirstSeen $false } catch { "Set-MpPreference failed: $_" }
-          "=== after Set-MpPreference ==="
-          Get-MpPreference | Select-Object MAPSReporting,SubmitSamplesConsent,DisableRealtimeMonitoring,DisableBehaviorMonitoring,DisableBlockAtFirstSeen | Format-List
+          $log = New-Object System.Collections.Generic.List[string]
+          function L($s) { $log.Add([string]$s); $s | Write-Output }
+          function Detections() {
+            L "--- threats ---"
+            try { Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 12 | ForEach-Object { L ("det: {0} | {1} | {2}" -f $_.InitialDetectionTime, $_.ThreatID, (($_.Resources | Select-Object -First 2) -join "; ")) } } catch { L "det err: $_" }
+            try { Get-MpThreat | ForEach-Object { L ("threat: {0} | {1} | {2}" -f $_.ThreatName, $_.SeverityID, $_.ThreatID) } } catch { L "threat err: $_" }
+            L "--- events 1116/1117 ---"
+            try {
+              Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1116,1117} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object {
+                $d=@{}
+                try { $x=[xml]$_.ToXml(); $x.Event.EventData.Data | ForEach-Object { $d[$_.Name]=$_.'#text' } } catch {}
+                L ("ev {0} | {1} | {2} | {3} | {4}" -f $_.TimeCreated, $d['Threat Name'], $d['Severity Name'], $d['Action Name'], $d['Path'])
+              }
+            } catch { L "ev err: $_" }
+          }
+          L ("=== " + (Get-Date).ToString("o") + " ===")
+          L ("OS: " + (Get-CimInstance Win32_OperatingSystem).Caption + " " + (Get-CimInstance Win32_OperatingSystem).Version)
+          L "=== services ==="
+          Get-Service WinDefend,WdNisSvc,Sense -ErrorAction SilentlyContinue | ForEach-Object { L ("{0}: {1}" -f $_.Name, $_.Status) }
+          L "=== MpComputerStatus ==="
+          Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated,IsTamperProtected,AMServiceEnabled,BehaviorMonitorEnabled,IoavProtectionEnabled,OnAccessProtectionEnabled | Format-List | Out-String | ForEach-Object { L $_ }
+          L "=== MpPreference ==="
+          Get-MpPreference | Select-Object MAPSReporting,SubmitSamplesConsent,DisableRealtimeMonitoring,DisableBehaviorMonitoring,DisableBlockAtFirstSeen,DisableIOAVProtection,CloudBlockLevel,CloudExtendedTimeout | Format-List | Out-String | ForEach-Object { L $_ }
+          L "=== policy ==="
+          Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -ErrorAction SilentlyContinue | Format-List | Out-String | ForEach-Object { L $_ }
+          try { Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent 1 -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableBlockAtFirstSeen $false -ErrorAction Stop; L "Set-MpPreference ok" } catch { L "Set-MpPreference failed: $_" }
+          L "=== MpPreference after ==="
+          Get-MpPreference | Select-Object MAPSReporting,SubmitSamplesConsent,DisableRealtimeMonitoring,DisableBehaviorMonitoring,DisableBlockAtFirstSeen | Format-List | Out-String | ForEach-Object { L $_ }
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          L ("MpCmdRun exists: " + (Test-Path $mp))
           if (Test-Path $mp) {
-            "=== signature update ==="
-            & $mp -SignatureUpdate 2>&1 | Out-String | Write-Output
-            Get-MpComputerStatus | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List
-          } else { "MpCmdRun not found" }
-
-      - name: Static scan files
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          "=== files ==="
-          Get-ChildItem assets -File | ForEach-Object { "{0} {1} {2}" -f $_.Name, $_.Length, (Get-FileHash $_.FullName -Algorithm SHA256).Hash }
-          $targets = @('assets\PhotonSniper.exe','assets\PhotonSniper.com','assets\PhotonSniper.7z','assets\PhotonSniper.rar')
-          foreach ($t in $targets) {
-            if (Test-Path $t) {
-              "=== scan $t ==="
-              & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File (Resolve-Path $t) -DisableRemediation 2>&1 | Out-String | Write-Output
+            L "=== signature update ==="
+            (& $mp -SignatureUpdate 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
+            Get-MpComputerStatus | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List | Out-String | ForEach-Object { L $_ }
+          }
+          L "=== EICAR control ==="
+          $eic = "$env:TEMP\eicar.com"
+          Set-Content -Path $eic -Value 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' -Encoding Ascii
+          if (Test-Path $mp) { (& $mp -Scan -ScanType 3 -File $eic 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ } }
+          Detections
+          L "=== files in assets ==="
+          Get-ChildItem assets -File | ForEach-Object { L ("{0} {1} {2}" -f $_.Name, $_.Length, (Get-FileHash $_.FullName -Algorithm SHA256).Hash) }
+          L "=== static scan assets ==="
+          foreach ($t in @('assets\PhotonSniper.exe','assets\PhotonSniper.com','assets\PhotonSniper.7z','assets\PhotonSniper.rar')) {
+            if ((Test-Path $t) -and (Test-Path $mp)) {
+              L ("--- scan " + $t)
+              (& $mp -Scan -ScanType 3 -File (Resolve-Path $t) 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
+              Detections
             }
           }
-          "=== after static scan: threats ==="
-          Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 10 | ForEach-Object { "det: {0} | {1} | {2}" -f $_.InitialDetectionTime, $_.ThreatID, (($_.Resources | Select-Object -First 2) -join "; ") }
-          Get-MpThreat | Select-Object ThreatName,SeverityID,ThreatID | Format-Table -AutoSize | Out-String | Write-Output
-
-      - name: Runtime smoke (loader)
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
+          L "=== runtime test ==="
           $dir = "$env:TEMP\pstest"
           New-Item -ItemType Directory -Force -Path "$dir\cache" | Out-Null
           Copy-Item "assets\PhotonSniper.exe" "$dir\PhotonSniper.exe" -Force
-          Copy-Item "assets\p.dat" "$dir\cache\p.dat" -Force
+          if (Test-Path "assets\p.dat") { Copy-Item "assets\p.dat" "$dir\cache\p.dat" -Force }
           $env:PHOTON_NO_STARTUP = '1'
-          "=== starting loader ==="
-          $p = Start-Process -FilePath "$dir\PhotonSniper.exe" -PassThru
-          Start-Sleep -Seconds 25
-          "process alive: $(-not $p.HasExited)"
-          Get-Process -Name PhotonSniper -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path | Format-Table -AutoSize | Out-String | Write-Output
-          "=== runtime threats ==="
-          Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 10 | ForEach-Object { "det: {0} | {1} | {2}" -f $_.InitialDetectionTime, $_.ThreatID, (($_.Resources | Select-Object -First 2) -join "; ") }
-          Get-MpThreat | Select-Object ThreatName,SeverityID,ThreatID | Format-Table -AutoSize | Out-String | Write-Output
-          "=== defender events 1116/1117 ==="
-          Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1116,1117} -MaxEvents 8 -ErrorAction SilentlyContinue | ForEach-Object {
-            $d=@{}
-            try { $x=[xml]$_.ToXml(); $x.Event.EventData.Data | ForEach-Object { $d[$_.Name]=$_.'#text' } } catch {}
-            "ev {0} | {1} | {2} | {3} | {4}" -f $_.TimeCreated, $d['Threat Name'], $d['Severity Name'], $d['Action Name'], $d['Path']
-          }
+          $env:QUIZ_LOG = "$env:TEMP\photon.log"
+          $p = Start-Process -FilePath "$dir\PhotonSniper.exe" -PassThru -ErrorAction SilentlyContinue
+          if ($p) { Start-Sleep -Seconds 30; L ("loader started pid=" + $p.Id + " alive=" + (-not $p.HasExited)) } else { L "loader failed to start" }
+          Get-Process -Name PhotonSniper -ErrorAction SilentlyContinue | ForEach-Object { L ("proc: " + $_.Id + " " + $_.Path) }
+          Detections
+          L "=== photon.log ==="
+          if (Test-Path "$env:TEMP\photon.log") { Get-Content "$env:TEMP\photon.log" -Tail 40 | ForEach-Object { L $_ } } else { L "no photon.log" }
+          L "=== installed files ==="
+          Get-ChildItem "$env:LOCALAPPDATA\Programs\Photon Sniper" -Recurse -ErrorAction SilentlyContinue | ForEach-Object { L ($_.FullName + " " + $_.Length) }
           Get-Process -Name PhotonSniper -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-
-      - name: Publish result
-        if: always()
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $lines = @()
-          $lines += "=== " + (Get-Date).ToString("o") + " ==="
-          try {
-            $lines += "--- threats ---"
-            Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 10 | ForEach-Object { $lines += ("det: {0} | {1} | {2}" -f $_.InitialDetectionTime, $_.ThreatID, (($_.Resources | Select-Object -First 2) -join "; ")) }
-            Get-MpThreat | ForEach-Object { $lines += ("threat: {0} | {1} | {2}" -f $_.ThreatName, $_.SeverityID, $_.ThreatID) }
-            $lines += "--- events ---"
-            Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1116,1117} -MaxEvents 10 -ErrorAction SilentlyContinue | ForEach-Object {
-              $d=@{}
-              try { $x=[xml]$_.ToXml(); $x.Event.EventData.Data | ForEach-Object { $d[$_.Name]=$_.'#text' } } catch {}
-              $lines += ("ev {0} | {1} | {2} | {3} | {4}" -f $_.TimeCreated, $d['Threat Name'], $d['Severity Name'], $d['Action Name'], $d['Path'])
-            }
-          } catch { $lines += "err: $_" }
-          $lines | Out-File -FilePath defender-result.txt -Encoding utf8
-          Get-Content defender-result.txt | Write-Output
+          Detections
+          $log | Out-File -FilePath defender-result.txt -Encoding utf8
           git config user.name "scan-bot"
           git config user.email "scan-bot@users.noreply.github.com"
           git add defender-result.txt
