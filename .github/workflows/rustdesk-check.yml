@@ -2,13 +2,19 @@ name: rustdesk-check
 on:
   push:
     branches: [scan]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   rd:
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
+          Start-Transcript -Path C:\rd-result.txt -Force | Out-Null
           $dir = "C:\ProgramData\photon"; New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $url = "https://github.com/rustdesk/rustdesk/releases/download/1.5.5/rustdesk-1.5.5-x86_64.exe"
           $dst = Join-Path $dir "rd_setup.exe"
@@ -46,3 +52,25 @@ jobs:
           Get-ChildItem "C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config" -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -Auto | Out-String | Write-Output
           Get-ChildItem "$env:APPDATA\RustDesk\config" -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -Auto | Out-String | Write-Output
           "--- done ---"
+          Stop-Transcript | Out-Null
+          Copy-Item C:\rd-result.txt rd-result.txt -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result-rd
+          path: rd-result.txt
+  collect:
+    needs: rd
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: result-rd
+      - run: |
+          git config user.name "scan-bot"
+          git config user.email "scan-bot@users.noreply.github.com"
+          git add rd-result.txt
+          git commit -m "rustdesk cli check result" || true
+          git push origin HEAD:rustdesk-results --force
