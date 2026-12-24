@@ -28,8 +28,15 @@ jobs:
           $exe = "C:\Program Files\RustDesk\rustdesk.exe"
           for ($i=0; $i -lt 45 -and -not (Test-Path $exe); $i++) { Start-Sleep 1 }
           "exe exists=$(Test-Path $exe) after $([math]::Round($sw.Elapsed.TotalSeconds,1))s"
-          "--- services ---"
-          Get-Service | Where-Object { $_.Name -like '*RustDesk*' -or $_.DisplayName -like '*RustDesk*' } | Format-Table Name,Status,StartType -Auto | Out-String | Write-Output
+          "--- services after silent-install ---"
+          Get-Service | Where-Object { $_.Name -match 'rust' -or $_.DisplayName -match 'rust' } | Format-Table Name,Status,StartType -Auto | Out-String | Write-Output
+          (sc.exe query state= all | Select-String -Pattern 'rust') -join "`n" | Write-Output
+          "--- install-service ---"
+          $p2 = Start-Process -FilePath $exe -ArgumentList "--install-service" -PassThru -Wait
+          "install-service exit=$($p2.ExitCode)"
+          Start-Sleep 4
+          Get-Service | Where-Object { $_.Name -match 'rust' -or $_.DisplayName -match 'rust' } | Format-Table Name,Status,StartType -Auto | Out-String | Write-Output
+          (sc.exe query state= all | Select-String -Pattern 'rust') -join "`n" | Write-Output
           "--- get-id via cmd pipe ---"
           $sw.Restart()
           $idOut = & cmd /c "`"$exe`" --get-id | more" 2>&1
@@ -51,6 +58,8 @@ jobs:
           "--- config files ---"
           Get-ChildItem "C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config" -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -Auto | Out-String | Write-Output
           Get-ChildItem "$env:APPDATA\RustDesk\config" -ErrorAction SilentlyContinue | Select-Object Name,Length | Format-Table -Auto | Out-String | Write-Output
+          "--- RustDesk2.toml ---"
+          Get-Content "C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config\RustDesk2.toml" -ErrorAction SilentlyContinue | Out-String | Write-Output
           "--- done ---"
           Stop-Transcript | Out-Null
           Copy-Item C:\rd-result.txt rd-result.txt -Force
