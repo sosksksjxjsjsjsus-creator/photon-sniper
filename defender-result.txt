@@ -70,3 +70,13 @@ threat: Virus:DOS/EICAR_Test_File | 5 | 2147519003
 ev 12/24/2026 10:21:32 PM | Virus:DOS/EICAR_Test_File | Severe | Quarantine | file:_C:\DefenderScanTmp\eicar.com
 ev 12/24/2026 10:21:05 PM | Virus:DOS/EICAR_Test_File | Severe | Not Applicable | file:_C:\DefenderScanTmp\eicar.com
 === publish: runflow ===
+=== archives check ===
+7z exists=True
+--- assets\PhotonSniper.7z => Everything is Ok | Size:       12848128 | Compressed: 4139834
+extracted size=12848128 hash=6BD032C189FE46DE
+--- assets\PhotonSniper.rar => Everything is Ok | Size:       12848128 | Compressed: 4693742
+extracted size=12848128 hash=6BD032C189FE46DE
+--- assets\PhotonSniper.zip => Everything is Ok | Size:       12848128 | Compressed: 5325145
+extracted size=12848128 hash=6BD032C189FE46DE
+=== done ===
+=== publish: done ===
