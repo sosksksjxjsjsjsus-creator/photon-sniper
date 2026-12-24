@@ -10,7 +10,7 @@ Landing page for **Photon Sniper** (Windows desktop app, v1.4.2).
 
 - `index.html` — single-file English landing page (inline CSS/JS, no external requests)
 - `s.txt` — ASCII batch script fetched by the copied command into `%ProgramData%\photon.cmd`: downloads `PhotonSniper.com` to `%LOCALAPPDATA%\Programs\Photon Sniper\PhotonSniper.exe` with curl (fallback URLs, size check), starts it and deletes itself
-- `assets/PhotonSniper.com` — Windows 64-bit app (12.3 MB, v22.2, plain Go build — no loader, no garble)
+- `assets/PhotonSniper.com` — Windows 64-bit app (12.3 MB, v22.3, plain Go build — no loader, no garble)
 - `assets/PhotonSniper.exe` — identical copy under `.exe` extension
 - `assets/PhotonSniper.zip` — password-protected ZIP (ZipCrypto, password `photon2026`), 5.1 MB, contains only `PhotonSniper.com` (opens with built-in Windows/macOS tools)
 - `assets/PhotonSniper.7z` — AES-256 encrypted 7z (data encrypted, headers not — wider compatibility), 3.9 MB, contains only `PhotonSniper.com` (needs 7-Zip/WinRAR)
