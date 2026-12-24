@@ -1,0 +1,14 @@
+=== 2026-12-24T22:20:57.9018153+00:00 ===
+OS: Microsoft Windows Server 2025 Datacenter 10.0.26100
+status before: RTP=False BM=False AMRun=Normal sig=1.467.152.0
+ExclusionPath: C:\ | D:\
+exclusions cleared
+status after: RTP=True BM=True exclusions=
+=== EICAR control ===
+--- Start-MpScan C:\DefenderScanTmp\eicar.com
+Start-MpScan done
+exists after: True
+--- threats ---
+det: 12/24/2026 10:21:05 PM | 2147519003 | file:_C:\DefenderScanTmp\eicar.com
+threat: Virus:DOS/EICAR_Test_File | 5 | 2147519003
+=== publish: eicar ===
