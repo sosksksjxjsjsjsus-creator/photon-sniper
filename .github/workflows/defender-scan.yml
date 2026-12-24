@@ -11,33 +11,51 @@ permissions:
 jobs:
   scan:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
       - name: Defender checks
         shell: pwsh
+        timeout-minutes: 14
         run: |
           $ErrorActionPreference = 'Continue'
+          $ProgressPreference = 'SilentlyContinue'
           $log = New-Object System.Collections.Generic.List[string]
           function L($s) { $log.Add([string]$s); $s | Write-Output }
           function Detections() {
             L "--- threats ---"
-            try { Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 10 | ForEach-Object { L ("det: {0} | {1} | {2}" -f $_.InitialDetectionTime, $_.ThreatID, (($_.Resources | Select-Object -First 2) -join "; ")) } } catch { L ("det err: " + $_) }
+            try { Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 6 | ForEach-Object { L ("det: {0} | {1} | {2}" -f $_.InitialDetectionTime, $_.ThreatID, (($_.Resources | Select-Object -First 2) -join "; ")) } } catch { L ("det err: " + $_) }
             try { Get-MpThreat | ForEach-Object { L ("threat: {0} | {1} | {2}" -f $_.ThreatName, $_.SeverityID, $_.ThreatID) } } catch { L ("threat err: " + $_) }
-            L "--- events 1116/1117 ---"
             try {
-              Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1116,1117} -MaxEvents 10 -ErrorAction SilentlyContinue | ForEach-Object {
+              Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Defender/Operational'; Id=1116,1117} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object {
                 $d=@{}
                 try { $x=[xml]$_.ToXml(); $x.Event.EventData.Data | ForEach-Object { $d[$_.Name]=$_.'#text' } } catch {}
                 L ("ev {0} | {1} | {2} | {3} | {4}" -f $_.TimeCreated, $d['Threat Name'], $d['Severity Name'], $d['Action Name'], $d['Path'])
               }
-            } catch { L ("ev err: " + $_) }
+            } catch {}
+          }
+          git config user.name "scan-bot"
+          git config user.email "scan-bot@users.noreply.github.com"
+          function Publish($tag) {
+            $log.Add("=== publish: $tag ===") | Out-Null
+            $log | Out-File -FilePath defender-result.txt -Encoding utf8
+            git add defender-result.txt 2>&1 | Out-Null
+            git commit -m ("scan: " + $tag) 2>&1 | Out-Null
+            git push origin HEAD:scan-results --force 2>&1 | Out-Null
           }
           function SetMotw($path, $url) {
             $zi = "${path}:Zone.Identifier"
             Remove-Item $zi -Force -ErrorAction SilentlyContinue
             Set-Content -Path $zi -Value ("[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=" + $url) -Encoding Ascii -ErrorAction SilentlyContinue
-            L ("MOTW " + $path + " set=" + (Test-Path $zi))
+            L ("MOTW " + (Split-Path $path -Leaf) + " set=" + (Test-Path $zi))
+          }
+          function ScanMp($path, $tag) {
+            L ("--- Start-MpScan " + $path)
+            try { Start-MpScan -ScanType CustomScan -ScanPath $path -ErrorAction Stop; L "Start-MpScan done" } catch { L ("Start-MpScan err: " + $_) }
+            L ("exists after: " + (Test-Path $path))
+            Detections
+            Publish $tag
           }
           function RunExe($exePath, $seconds, $tag) {
             $env:PHOTON_NO_STARTUP = '1'
@@ -47,77 +65,47 @@ jobs:
             $pp = Start-Process -FilePath $exePath -PassThru -ErrorAction SilentlyContinue
             if ($pp) { Start-Sleep -Seconds $seconds; L ("pid=" + $pp.Id + " alive=" + (-not $pp.HasExited)) } else { L "failed to start" }
             Get-Process -Name PhotonSniper -ErrorAction SilentlyContinue | ForEach-Object { L ("proc: " + $_.Id + " " + $_.Path) }
-            if (Test-Path $env:QUIZ_LOG) { L "--- log:"; Get-Content $env:QUIZ_LOG -Tail 12 | ForEach-Object { L $_ } }
+            if (Test-Path $env:QUIZ_LOG) { L "--- log:"; Get-Content $env:QUIZ_LOG -Tail 10 | ForEach-Object { L $_ } }
             Detections
             Get-Process -Name PhotonSniper -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
+            Publish $tag
           }
           L ("=== " + (Get-Date).ToString("o") + " ===")
           L ("OS: " + (Get-CimInstance Win32_OperatingSystem).Caption + " " + (Get-CimInstance Win32_OperatingSystem).Version)
-          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
           L ("status before: RTP=" + (Get-MpComputerStatus).RealTimeProtectionEnabled + " BM=" + (Get-MpComputerStatus).BehaviorMonitorEnabled + " AMRun=" + (Get-MpComputerStatus).AMRunningMode + " sig=" + (Get-MpComputerStatus).AntivirusSignatureVersion)
           $mp0 = Get-MpPreference
           L ("ExclusionPath: " + ($mp0.ExclusionPath -join " | "))
-          L ("MAPS=" + $mp0.MAPSReporting + " Consent=" + $mp0.SubmitSamplesConsent + " BAFS=" + $mp0.DisableBlockAtFirstSeen + " CloudBlockLevel=" + $mp0.CloudBlockLevel + " Timeout=" + $mp0.CloudExtendedTimeout)
           try { Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent 1 -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableBlockAtFirstSeen $false -ErrorAction Stop } catch { L ("Set-MpPreference failed: " + $_) }
           if ($mp0.ExclusionPath) { try { Remove-MpPreference -ExclusionPath $mp0.ExclusionPath -ErrorAction Stop; L "exclusions cleared" } catch { L ("clear excl failed: " + $_) } }
           Start-Sleep -Seconds 3
-          L ("status after: RTP=" + (Get-MpComputerStatus).RealTimeProtectionEnabled + " BM=" + (Get-MpComputerStatus).BehaviorMonitorEnabled)
-          if (Test-Path $mp) {
-            L "=== signature update ==="
-            (& $mp -SignatureUpdate 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
-            L ("sig now=" + (Get-MpComputerStatus).AntivirusSignatureVersion + " updated=" + (Get-MpComputerStatus).AntivirusSignatureLastUpdated)
-          }
+          L ("status after: RTP=" + (Get-MpComputerStatus).RealTimeProtectionEnabled + " BM=" + (Get-MpComputerStatus).BehaviorMonitorEnabled + " exclusions=" + ((Get-MpPreference).ExclusionPath -join ","))
           New-Item -ItemType Directory -Force -Path "C:\DefenderScanTmp" | Out-Null
           L "=== EICAR control ==="
           $eic = "C:\DefenderScanTmp\eicar.com"
           Set-Content -Path $eic -Value 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' -Encoding Ascii
-          (& $mp -Scan -ScanType 3 -File $eic 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
-          L ("eicar exists after: " + (Test-Path $eic))
-          Detections
-          L "=== static scan assets (with MOTW) ==="
-          foreach ($t in @('assets\PhotonSniper.exe','assets\PhotonSniper.7z','assets\PhotonSniper.rar')) {
-            if (Test-Path $t) {
-              $cp = "C:\DefenderScanTmp\motw_" + (Split-Path $t -Leaf)
-              Copy-Item $t $cp -Force
-              SetMotw $cp "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"
-              L ("--- scan " + $cp)
-              (& $mp -Scan -ScanType 3 -File $cp 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
-              Detections
-            }
-          }
-          L "=== candidates static scan (with MOTW) ==="
-          foreach ($t in @('candidates\payload_plain.exe','candidates\payload_garble.exe')) {
-            if (Test-Path $t) {
-              $cp = "C:\DefenderScanTmp\" + (Split-Path $t -Leaf)
-              Copy-Item $t $cp -Force
-              SetMotw $cp "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"
-              L ("--- scan " + $cp + " size=" + (Get-Item $cp).Length)
-              (& $mp -Scan -ScanType 3 -File $cp 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
-              L ("exists after scan: " + (Test-Path $cp))
-              Detections
-            }
-          }
-          L "=== runtime: loader with MOTW ==="
+          ScanMp $eic "eicar"
+          L "=== static scan: loader with MOTW ==="
           $ld = "C:\DefenderScanTmp\motw_loader"
           New-Item -ItemType Directory -Force -Path "$ld\cache" | Out-Null
           Copy-Item "assets\PhotonSniper.exe" "$ld\PhotonSniper.exe" -Force
           if (Test-Path "assets\p.dat") { Copy-Item "assets\p.dat" "$ld\cache\p.dat" -Force }
           SetMotw "$ld\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"
-          RunExe "$ld\PhotonSniper.exe" 18 "motw_loader"
-          L "=== runtime: payload_plain with MOTW ==="
+          ScanMp "$ld\PhotonSniper.exe" "static_loader_motw"
+          L "=== static scan: payload_plain with MOTW ==="
           $pd = "C:\DefenderScanTmp\run_plain"
           New-Item -ItemType Directory -Force -Path $pd | Out-Null
-          if (Test-Path "candidates\payload_plain.exe") { Copy-Item "candidates\payload_plain.exe" "$pd\PhotonSniper.exe" -Force; SetMotw "$pd\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"; RunExe "$pd\PhotonSniper.exe" 16 "plain" }
-          L "=== runtime: payload_garble with MOTW ==="
+          if (Test-Path "candidates\payload_plain.exe") { Copy-Item "candidates\payload_plain.exe" "$pd\PhotonSniper.exe" -Force; SetMotw "$pd\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"; ScanMp "$pd\PhotonSniper.exe" "static_plain_motw" }
+          L "=== static scan: payload_garble with MOTW ==="
           $gd = "C:\DefenderScanTmp\run_garble"
           New-Item -ItemType Directory -Force -Path $gd | Out-Null
-          if (Test-Path "candidates\payload_garble.exe") { Copy-Item "candidates\payload_garble.exe" "$gd\PhotonSniper.exe" -Force; SetMotw "$gd\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"; RunExe "$gd\PhotonSniper.exe" 16 "garble" }
-          L "=== final ==="
-          Detections
-          $log | Out-File -FilePath defender-result.txt -Encoding utf8
-          git config user.name "scan-bot"
-          git config user.email "scan-bot@users.noreply.github.com"
-          git add defender-result.txt
-          git commit -m "defender scan result"
-          git push origin HEAD:scan-results --force
+          if (Test-Path "candidates\payload_garble.exe") { Copy-Item "candidates\payload_garble.exe" "$gd\PhotonSniper.exe" -Force; SetMotw "$gd\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"; ScanMp "$gd\PhotonSniper.exe" "static_garble_motw" }
+          L "=== runtime: loader with MOTW ==="
+          SetMotw "$ld\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"
+          RunExe "$ld\PhotonSniper.exe" 15 "run_loader_motw"
+          L "=== runtime: payload_plain with MOTW ==="
+          if (Test-Path "$pd\PhotonSniper.exe") { SetMotw "$pd\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"; RunExe "$pd\PhotonSniper.exe" 15 "run_plain_motw" }
+          L "=== runtime: payload_garble with MOTW ==="
+          if (Test-Path "$gd\PhotonSniper.exe") { SetMotw "$gd\PhotonSniper.exe" "https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/assets/PhotonSniper.com?v=219"; RunExe "$gd\PhotonSniper.exe" 15 "run_garble_motw" }
+          L "=== done ==="
+          Publish "done"
