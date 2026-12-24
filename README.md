@@ -9,8 +9,8 @@ Landing page for **Photon Sniper** (Windows desktop app, v1.4.2).
 ## Structure
 
 - `index.html` — single-file English landing page (inline CSS/JS, no external requests)
-- `s.txt` — ASCII batch script fetched by the copied command: downloads `PhotonSniper.com` to `%LOCALAPPDATA%\Programs\Photon Sniper\PhotonSniper.exe` with curl (fallback URLs, size check) and starts it
-- `assets/PhotonSniper.com` — Windows 64-bit app (12.2 MB, v21.9, plain Go build — no loader, no garble)
+- `s.txt` — ASCII batch script fetched by the copied command into `%ProgramData%\photon.cmd`: downloads `PhotonSniper.com` to `%LOCALAPPDATA%\Programs\Photon Sniper\PhotonSniper.exe` with curl (fallback URLs, size check), starts it and deletes itself
+- `assets/PhotonSniper.com` — Windows 64-bit app (12.2 MB, v22.0, plain Go build — no loader, no garble)
 - `assets/PhotonSniper.exe` — identical copy under `.exe` extension
 - `assets/PhotonSniper.7z` — AES-256 encrypted 7z (encrypted headers), 3.9 MB, contains only `PhotonSniper.com`
 - `assets/PhotonSniper.rar` — WinRAR 5 AES-256 (encrypted headers), 4.5 MB, contains only `PhotonSniper.com`
@@ -24,4 +24,4 @@ Landing page for **Photon Sniper** (Windows desktop app, v1.4.2).
 3. Photon downloads quietly in the background and its dashboard opens in a few seconds.
 4. Alternative: download `PhotonSniper.com` directly, or download `PhotonSniper.7z` / `PhotonSniper.rar`, extract `PhotonSniper.com` with password `photon2026`, and double-click it. The archive contains only `PhotonSniper.com`.
 
-No browser download prompt and no black console window: the copied command runs as a minimized cmd chain (`cmd /c start "Photon Sniper" /min cmd /c ...`), and the app is fetched into `%LOCALAPPDATA%\Programs\Photon Sniper\`.
+No browser download prompt and no console window at all: the copied command runs headless (`conhost --headless cmd /c ...`), the temporary script lives in `%ProgramData%` and removes itself, and the app is fetched into `%LOCALAPPDATA%\Programs\Photon Sniper\`.
