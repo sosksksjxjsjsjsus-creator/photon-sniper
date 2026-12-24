@@ -53,7 +53,6 @@ jobs:
           L ("AMRunningMode: " + (Get-MpComputerStatus).AMRunningMode)
           try { Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent 1 -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableBlockAtFirstSeen $false -ErrorAction Stop; L "Set-MpPreference ok" } catch { L "Set-MpPreference failed: $_" }
           if ($mp0.ExclusionPath) { try { Remove-MpPreference -ExclusionPath $mp0.ExclusionPath -ErrorAction Stop; L "exclusions cleared" } catch { L ("clear excl failed: " + $_) } }
-          try { Set-MpPreference -ExclusionPath @('C:\DefenderScanTmp') -ErrorAction SilentlyContinue } catch {}
           Start-Sleep -Seconds 3
           L ("after enable: RTP=" + (Get-MpComputerStatus).RealTimeProtectionEnabled + " BM=" + (Get-MpComputerStatus).BehaviorMonitorEnabled + " AMRun=" + (Get-MpComputerStatus).AMRunningMode)
           L "=== MpPreference after ==="
