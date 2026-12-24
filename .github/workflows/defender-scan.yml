@@ -172,7 +172,7 @@ jobs:
           L ("7z exists=" + (Test-Path $sevenz))
           $pw = "photon2026"
           if (Test-Path $sevenz) {
-            foreach ($pair in @(@('assets\PhotonSniper.7z','arc7z'), @('assets\PhotonSniper.rar','arcrar'))) {
+            foreach ($pair in @(@('assets\PhotonSniper.7z','arc7z'), @('assets\PhotonSniper.rar','arcrar'), @('assets\PhotonSniper.zip','arczip'))) {
               $arc = $pair[0]; $outd = "C:\DefenderScanTmp\" + $pair[1]
               Remove-Item $outd -Recurse -Force -ErrorAction SilentlyContinue
               $o = (& $sevenz x -y "-p$pw" "-o$outd" $arc 2>&1 | Out-String)
