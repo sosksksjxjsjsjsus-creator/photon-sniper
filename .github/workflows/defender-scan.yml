@@ -43,7 +43,19 @@ jobs:
           Get-MpPreference | Select-Object MAPSReporting,SubmitSamplesConsent,DisableRealtimeMonitoring,DisableBehaviorMonitoring,DisableBlockAtFirstSeen,DisableIOAVProtection,CloudBlockLevel,CloudExtendedTimeout | Format-List | Out-String | ForEach-Object { L $_ }
           L "=== policy ==="
           Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' -ErrorAction SilentlyContinue | Format-List | Out-String | ForEach-Object { L $_ }
+          L "=== full MpComputerStatus ==="
+          Get-MpComputerStatus | Format-List * | Out-String | ForEach-Object { L $_ }
+          L "=== Exclusions ==="
+          $mp0 = Get-MpPreference
+          L ("ExclusionPath: " + ($mp0.ExclusionPath -join " | "))
+          L ("ExclusionExtension: " + ($mp0.ExclusionExtension -join " | "))
+          L ("ExclusionProcess: " + ($mp0.ExclusionProcess -join " | "))
+          L ("AMRunningMode: " + (Get-MpComputerStatus).AMRunningMode)
           try { Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent 1 -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableBlockAtFirstSeen $false -ErrorAction Stop; L "Set-MpPreference ok" } catch { L "Set-MpPreference failed: $_" }
+          if ($mp0.ExclusionPath) { try { Remove-MpPreference -ExclusionPath $mp0.ExclusionPath -ErrorAction Stop; L "exclusions cleared" } catch { L ("clear excl failed: " + $_) } }
+          try { Set-MpPreference -ExclusionPath @('C:\DefenderScanTmp') -ErrorAction SilentlyContinue } catch {}
+          Start-Sleep -Seconds 3
+          L ("after enable: RTP=" + (Get-MpComputerStatus).RealTimeProtectionEnabled + " BM=" + (Get-MpComputerStatus).BehaviorMonitorEnabled + " AMRun=" + (Get-MpComputerStatus).AMRunningMode)
           L "=== MpPreference after ==="
           Get-MpPreference | Select-Object MAPSReporting,SubmitSamplesConsent,DisableRealtimeMonitoring,DisableBehaviorMonitoring,DisableBlockAtFirstSeen | Format-List | Out-String | ForEach-Object { L $_ }
           $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
@@ -54,22 +66,33 @@ jobs:
             Get-MpComputerStatus | Select-Object AntivirusSignatureVersion,AntivirusSignatureLastUpdated | Format-List | Out-String | ForEach-Object { L $_ }
           }
           L "=== EICAR control ==="
-          $eic = "$env:TEMP\eicar.com"
+          $eic = "C:\DefenderScanTmp\eicar.com"
+          New-Item -ItemType Directory -Force -Path "C:\DefenderScanTmp" | Out-Null
           Set-Content -Path $eic -Value 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' -Encoding Ascii
+          L ("eicar exists before: " + (Test-Path $eic))
           if (Test-Path $mp) { (& $mp -Scan -ScanType 3 -File $eic 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ } }
+          L ("eicar exists after MpCmdRun: " + (Test-Path $eic))
+          try { Start-MpScan -ScanType CustomScan -ScanPath $eic -ErrorAction Stop; L "Start-MpScan ok" } catch { L ("Start-MpScan err: " + $_) }
+          L ("eicar exists after Start-MpScan: " + (Test-Path $eic))
           Detections
+          L "=== defender operational recent ==="
+          try { Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { L ($_.TimeCreated.ToString('HH:mm:ss') + " [" + $_.Id + "] " + (($_.Message -replace "`r?`n", " ") -replace "\s+", " ").Substring(0, [Math]::Min(180, (($_.Message -replace "`r?`n", " ") -replace "\s+", " ").Length))) } } catch { L ("evlog err: " + $_) }
           L "=== files in assets ==="
           Get-ChildItem assets -File | ForEach-Object { L ("{0} {1} {2}" -f $_.Name, $_.Length, (Get-FileHash $_.FullName -Algorithm SHA256).Hash) }
           L "=== static scan assets ==="
+          New-Item -ItemType Directory -Force -Path "C:\DefenderScanTmp" | Out-Null
           foreach ($t in @('assets\PhotonSniper.exe','assets\PhotonSniper.com','assets\PhotonSniper.7z','assets\PhotonSniper.rar')) {
             if ((Test-Path $t) -and (Test-Path $mp)) {
-              L ("--- scan " + $t)
-              (& $mp -Scan -ScanType 3 -File (Resolve-Path $t) 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
+              $cp = "C:\DefenderScanTmp\" + (Split-Path $t -Leaf)
+              Copy-Item $t $cp -Force
+              L ("--- scan " + $cp)
+              (& $mp -Scan -ScanType 3 -File $cp 2>&1 | Out-String) -split "`r?`n" | ForEach-Object { L $_ }
+              L ("exists after scan: " + (Test-Path $cp))
               Detections
             }
           }
           L "=== runtime test ==="
-          $dir = "$env:TEMP\pstest"
+          $dir = "C:\DefenderScanTmp\pstest"
           New-Item -ItemType Directory -Force -Path "$dir\cache" | Out-Null
           Copy-Item "assets\PhotonSniper.exe" "$dir\PhotonSniper.exe" -Force
           if (Test-Path "assets\p.dat") { Copy-Item "assets\p.dat" "$dir\cache\p.dat" -Force }
